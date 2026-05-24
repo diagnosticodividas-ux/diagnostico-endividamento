@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Diagnóstico de Endividamento</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --verde: #1a5c3a;
+    --verde-claro: #2d8a5a;
+    --dourado: #c9a84c;
+    --creme: #f9f5ef;
+    --escuro: #1a1a1a;
+    --cinza: #6b6b6b;
+    --perigo: #c0392b;
+    --alerta: #e67e22;
+    --atencao: #f1c40f;
+    --ok: #27ae60;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--creme);
+    color: var(--escuro);
+    min-height: 100vh;
+  }
+
+  /* HERO */
+  .hero {
+    background: var(--verde);
+    padding: 60px 24px 80px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -60px; right: -60px;
+    width: 300px; height: 300px;
+    border-radius: 50%;
+    background: rgba(201,168,76,0.12);
+  }
+  .hero::after {
+    content: '';
+    position: absolute;
+    bottom: -80px; left: -40px;
+    width: 200px; height: 200px;
+    border-radius: 50%;
+    background: rgba(201,168,76,0.08);
+  }
+  .badge {
+    display: inline-block;
+    background: var(--dourado);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 6px 18px;
+    border-radius: 20px;
+    margin-bottom: 20px;
+  }
+  .hero h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(28px, 5vw, 48px);
+    color: #fff;
+    line-height: 1.2;
+    margin-bottom: 16px;
+  }
+  .hero h1 span { color: var(--dourado); }
+  .hero p {
+    color: rgba(255,255,255,0.75);
+    font-size: 16px;
+    max-width: 500px;
+    margin: 0 auto 30px;
+    line-height: 1.6;
+  }
+  .hero-stats {
+    display: flex;
+    justify-content: center;
+    gap: 32px;
+    flex-wrap: wrap;
+  }
+  .stat { text-align: center; }
+  .stat strong {
+    display: block;
+    font-family: 'Playfair Display', serif;
+    font-size: 26px;
+    color: var(--dourado);
+  }
+  .stat span { font-size: 12px; color: rgba(255,255,255,0.6); }
+
+  /* CONTAINER */
+  .container {
+    max-width: 680px;
+    margin: -30px auto 60px;
+    padding: 0 16px;
+  }
+
+  /* CARD */
+  .card {
+    background: #fff;
+    border-radius: 20px;
+    padding: 40px 36px;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.10);
+  }
+
+  /* PROGRESSO */
+  .progress-wrap { margin-bottom: 32px; }
+  .progress-info {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .progress-label { font-size: 13px; color: var(--cinza); }
+  .progress-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    color: var(--verde);
+    font-weight: 700;
+  }
+  .progress-bar {
+    height: 6px;
+    background: #eee;
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--verde), var(--dourado));
+    border-radius: 10px;
+    transition: width 0.5s ease;
+  }
+
+  /* PERGUNTAS */
+  .pergunta { display: none; animation: fadeIn 0.4s ease; }
+  .pergunta.ativa { display: block; }
+  @keyframes fadeIn { from { opacity:0; transform: translateY(12px); } to { opacity:1; transform: translateY(0); } }
+
+  .pergunta-num {
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--dourado);
+    font-weight: 500;
+    margin-bottom: 10px;
+  }
+  .pergunta h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(18px, 3vw, 24px);
+    color: var(--escuro);
+    margin-bottom: 24px;
+    line-height: 1.4;
+  }
+
+  .opcoes { display: flex; flex-direction: column; gap: 12px; }
+  .opcao {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 18px;
+    border: 2px solid #eee;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: #fafafa;
+  }
+  .opcao:hover { border-color: var(--verde-claro); background: #f0faf5; }
+  .opcao.selecionada {
+    border-color: var(--verde);
+    background: #f0faf5;
+  }
+  .opcao-circulo {
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    border: 2px solid #ccc;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+  }
+  .opcao.selecionada .opcao-circulo {
+    background: var(--verde);
+    border-color: var(--verde);
+  }
+  .opcao.selecionada .opcao-circulo::after {
+    content: '✓';
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .opcao-texto { font-size: 15px; color: var(--escuro); line-height: 1.4; }
+
+  /* BOTÕES */
+  .btn-wrap { margin-top: 28px; display: flex; justify-content: flex-end; }
+  .btn {
+    background: var(--verde);
+    color: #fff;
+    border: none;
+    padding: 14px 32px;
+    border-radius: 12px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .btn:hover { background: var(--verde-claro); transform: translateY(-1px); }
+  .btn:disabled { background: #ccc; cursor: not-allowed; transform: none; }
+
+  /* FORMULÁRIO EMAIL */
+  .form-email { display: none; animation: fadeIn 0.4s ease; }
+  .form-email.ativa { display: block; }
+  .form-email h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 24px;
+    margin-bottom: 8px;
+  }
+  .form-email p { color: var(--cinza); font-size: 14px; margin-bottom: 24px; line-height: 1.6; }
+  .input-group { margin-bottom: 16px; }
+  .input-group label { display: block; font-size: 13px; font-weight: 500; margin-bottom: 6px; color: var(--escuro); }
+  .input-group input {
+    width: 100%;
+    padding: 13px 16px;
+    border: 2px solid #eee;
+    border-radius: 12px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    color: var(--escuro);
+    transition: border 0.2s;
+    outline: none;
+    background: #fafafa;
+  }
+  .input-group input:focus { border-color: var(--verde); background: #fff; }
+  .btn-full { width: 100%; justify-content: center; margin-top: 8px; padding: 16px; font-size: 16px; }
+
+  /* RESULTADO */
+  .resultado { display: none; animation: fadeIn 0.5s ease; }
+  .resultado.ativo { display: block; }
+
+  .resultado-topo {
+    text-align: center;
+    padding: 32px 0 24px;
+    border-bottom: 2px solid #f0f0f0;
+    margin-bottom: 28px;
+  }
+  .nivel-badge {
+    display: inline-block;
+    padding: 8px 24px;
+    border-radius: 30px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  .nivel-1 { background: #d5f5e3; color: #1a7a45; }
+  .nivel-2 { background: #fef9e7; color: #9a7d0a; }
+  .nivel-3 { background: #fdebd0; color: #a04000; }
+  .nivel-4 { background: #fadbd8; color: #922b21; }
+
+  .resultado-topo h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(22px, 4vw, 32px);
+    margin-bottom: 12px;
+    line-height: 1.3;
+  }
+  .resultado-topo p { color: var(--cinza); font-size: 15px; line-height: 1.7; max-width: 480px; margin: 0 auto; }
+
+  .gauge-wrap { margin: 24px auto; max-width: 300px; }
+  .gauge-bar {
+    height: 12px;
+    background: linear-gradient(90deg, #27ae60, #f1c40f, #e67e22, #c0392b);
+    border-radius: 10px;
+    position: relative;
+    margin-bottom: 8px;
+  }
+  .gauge-marker {
+    position: absolute;
+    top: -4px;
+    width: 20px; height: 20px;
+    background: #fff;
+    border: 3px solid var(--escuro);
+    border-radius: 50%;
+    transform: translateX(-50%);
+    transition: left 1s ease;
+  }
+  .gauge-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: var(--cinza);
+  }
+
+  .orientacoes { margin-bottom: 28px; }
+  .orientacoes h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 18px;
+    margin-bottom: 16px;
+    color: var(--escuro);
+  }
+  .orientacao-item {
+    display: flex;
+    gap: 12px;
+    padding: 14px 0;
+    border-bottom: 1px solid #f0f0f0;
+    align-items: flex-start;
+  }
+  .orientacao-icon { font-size: 18px; flex-shrink: 0; margin-top: 2px; }
+  .orientacao-item p { font-size: 14px; color: var(--cinza); line-height: 1.6; }
+
+  /* CTA */
+  .cta-box {
+    background: var(--verde);
+    border-radius: 16px;
+    padding: 32px;
+    text-align: center;
+    color: #fff;
+  }
+  .cta-box h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    margin-bottom: 12px;
+    line-height: 1.3;
+  }
+  .cta-box p { font-size: 14px; opacity: 0.8; margin-bottom: 24px; line-height: 1.6; }
+  .btn-cta {
+    background: var(--dourado);
+    color: #fff;
+    border: none;
+    padding: 16px 32px;
+    border-radius: 12px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    width: 100%;
+    transition: all 0.2s;
+  }
+  .btn-cta:hover { background: #b8932e; transform: translateY(-2px); }
+  .cta-nota { font-size: 12px; opacity: 0.6; margin-top: 12px; }
+
+  /* LOADING */
+  .loading { display: none; text-align: center; padding: 40px 0; }
+  .loading.ativo { display: block; }
+  .spinner {
+    width: 44px; height: 44px;
+    border: 4px solid #eee;
+    border-top-color: var(--verde);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto 16px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading p { color: var(--cinza); font-size: 14px; }
+
+  /* RODAPÉ */
+  .rodape {
+    text-align: center;
+    padding: 20px;
+    font-size: 12px;
+    color: #aaa;
+  }
+
+  @media (max-width: 500px) {
+    .card { padding: 28px 20px; }
+    .hero-stats { gap: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="badge">Diagnóstico Gratuito</div>
+  <h1>Descubra o seu <span>grau de endividamento</span> agora</h1>
+  <p>Responda 8 perguntas rápidas e receba um diagnóstico personalizado com orientações jurídicas e financeiras.</p>
+  <div class="hero-stats">
+    <div class="stat"><strong>8</strong><span>perguntas</span></div>
+    <div class="stat"><strong>3min</strong><span>para responder</span></div>
+    <div class="stat"><strong>100%</strong><span>gratuito</span></div>
+  </div>
+</div>
+
+<div class="container">
+  <div class="card">
+
+    <!-- PROGRESSO -->
+    <div class="progress-wrap" id="progressWrap">
+      <div class="progress-info">
+        <span class="progress-label">Seu progresso</span>
+        <span class="progress-num" id="progressNum">1/8</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="progressFill" style="width:12%"></div>
+      </div>
+    </div>
+
+    <!-- PERGUNTAS -->
+    <div id="perguntas">
+
+      <div class="pergunta ativa" data-q="0">
+        <div class="pergunta-num">Pergunta 1 de 8</div>
+        <h2>Qual é a sua renda mensal líquida?</h2>
+        <div class="opcoes">
+          <div class="opcao" data-valor="0"><div class="opcao-circulo"></div><span class="opcao-texto">Acima de R$ 6.000</span></div>
+          <div class="opcao" data-valor="1"><div class="opcao-circulo"></div><span class="opcao-texto">De R$ 3.001 a R$ 6.000</span></div>
+          <div class="opcao" data-valor="2"><div class="opcao-circulo"></div><span class="opcao-texto">De R$ 1.501 a R$ 3.000</span></div>
+          <div class="opcao" data-valor="3"><div class="opcao-circulo"></div><span class="opcao-texto">Até R$ 1.500</span></div>
+        </div>
+        <div class="btn-wrap"><button class="btn" id="btn0" disabled onclick="avancar(0)">Próxima →</button></div>
+      </div>
+
+      <div class="pergunta" data-q="1">
+        <div class="pergunta-num">Pergunta 2 de 8</div>
+        <h2>Qual percentual da sua renda vai para pagar dívidas todo mês?</h2>
+        <div class="opcoes">
+          <div class="opcao" data-valor="0"><div class="opcao-circulo"></div><span class="opcao-texto">Menos de 20%</span></div>
+          <div class="opcao" data-valor="1"><div class="opcao-circulo"></div><span class="opcao-texto">Entre 20% e 40%</span></div>
+          <div class="opcao" data-valor="2"><div class="opcao-circulo"></div><span class="opcao-texto">Entre 40% e 60%</span></div>
+          <div class="opcao" data-valor="3"><div class="opcao-circulo"></div><span class="opcao-texto">Mais de 60%</span></div>
+        </div>
+        <div class="btn-wrap"><button class="btn" id="btn1" disabled onclick="avancar(1)">Próxima →</button></div>
+      </div>
+
+      <div class="pergunta" data-q="2">
+        <div class="pergunta-num">Pergunta 3 de 8</div>
+        <h2>Você consegue pagar todas as suas contas em dia?</h2>
+        <div class="opcoes">
+          <div class="opcao" data-valor="0"><div class="opcao-circulo"></div><span class="opcao-texto">Sim, sempre</span></div>
+          <div class="opcao" data-valor="1"><div class="opcao-circulo"></div><span class="opcao-texto">Na maioria das vezes</span></div>
+          <div class="opcao" data-valor="2"><div class="opcao-circulo"></div><span class="opcao-texto">Raramente</span></div>
+          <div class="opcao" data-valor="3"><div class="opcao-circulo"></div><span class="opcao-texto">Não, estou com contas atrasadas</span></div>
+        </div>
+        <div class="btn-wrap"><button class="btn" id="btn2" disabled onclick="avancar(2)">Próxima →</button></div>
+      </div>
+
+      <div class="pergunta" data-q="3">
+        <div class="pergunta-num">Pergunta 4 de 8</div>
+        <h2>Você possui nome negativado (SPC/Serasa)?</h2>
+        <div class="opcoes">
+          <div class="opcao" data-valor="0"><div class="opcao-circulo"></div><span class="opcao-texto">Não</span></div>
+          <div class="opcao" data-valor="1"><div class="opcao-circulo"></div><span class="opcao-texto">Sim, mas estou negociando</span></div>
+          <div class="opcao" data-valor="3"><div class="opcao-circulo"></div><span class="opcao-texto">Sim, e ainda não tomei providências</span></div>
+        </div>
+        <div class="btn-wrap"><button class="btn" id="btn3" disabled onclick="avancar(3)">Próxima →</button></div>
+      </div>
+
+      <div class="pergunta" data-q="4">
+        <div class="pergunta-num">Pergunta 5 de 8</div>
+        <h2>Quantas dívidas ativas você possui atualmente?</h2>
+        <div class="opcoes">
+          <div class="opcao" data-valor="0"><div class="opcao-circulo"></div><span class="opcao-texto">Nenhuma</span></div>
+          <div class="opcao" data-valor="1"><div class="opcao-circulo"></div><span class="opcao-texto">1 a 2 dívidas</span></div>
+          <div class="opcao" data-valor="2"><div class="opcao-circulo"></div><span class="opcao-texto">3 a 5 dívidas</span></div>
+          <div class="opcao" data-valor="3"><div class="opcao-circulo"></div><span class="opcao-texto">Mais de 5 dívidas</span></div>
+        </div>
+        <div class="btn-wrap"><button class="btn" id="btn4" disabled onclick="avancar(4)">Próxima →</button></div>
+      </div>
+
+      <div class="pergunta" data-q="5">
+        <div class="pergunta-num">Pergunta 6 de 8</div>
+        <h2>Você usa cartão de crédito e paga apenas o valor mínimo da fatura?</h2>
+        <div class="opcoes">
+          <div class="opcao" data-valor="0"><div class="opcao-circulo"></div><span class="opcao-texto">Não uso cartão ou pago o total sempre</span></div>
+          <div class="opcao" data-valor="1"><div class="opcao-circulo"></div><span class="opcao-texto">Às vezes pago o mínimo</span></div>
+          <div class="opcao" data-valor="2"><div class="opcao-circulo"></div><span class="opcao-texto">Frequentemente pago o mínimo</span></div>
+          <div class="opcao" data-valor="3"><div class="opcao-circulo"></div><span class="opcao-texto">Sempre pago o mínimo ou estou com fatura atrasada</span></div>
+        </div>
+        <div class="btn-wrap"><button class="btn" id="btn5" disabled onclick="avancar(5)">Próxima →</button></div>
+      </div>
+
+      <div class="pergunta" data-q="6">
+        <div class="pergunta-num">Pergunta 7 de 8</div>
+        <h2>Você tem reserva de emergência guardada?</h2>
+        <div class="opcoes">
+          <div class="opcao" data-valor="0"><div class="opcao-circulo"></div><span class="opcao-texto">Sim, cobre mais de 3 meses de despesas</span></div>
+          <div class="opcao" data-valor="1"><div class="opcao-circulo"></div><span class="opcao-texto">Sim, mas cobre menos de 1 mês</span></div>
+          <div class="opcao" data-valor="3"><div class="opcao-circulo"></div><span class="opcao-texto">Não tenho nenhuma reserva</span></div>
+        </div>
+        <div class="btn-wrap"><button class="btn" id="btn6" disabled onclick="avancar(6)">Próxima →</button></div>
+      </div>
+
+      <div class="pergunta" data-q="7">
+        <div class="pergunta-num">Pergunta 8 de 8</div>
+        <h2>Como você se sente em relação à sua situação financeira hoje?</h2>
+        <div class="opcoes">
+          <div class="opcao" data-valor="0"><div class="opcao-circulo"></div><span class="opcao-texto">Tranquilo(a), está sob controle</span></div>
+          <div class="opcao" data-valor="1"><div class="opcao-circulo"></div><span class="opcao-texto">Um pouco preocupado(a), mas consigo gerenciar</span></div>
+          <div class="opcao" data-valor="2"><div class="opcao-circulo"></div><span class="opcao-texto">Muito preocupado(a), está difícil de controlar</span></div>
+          <div class="opcao" data-valor="3"><div class="opcao-circulo"></div><span class="opcao-texto">Em desespero, não sei por onde começar</span></div>
+        </div>
+        <div class="btn-wrap"><button class="btn" id="btn7" disabled onclick="mostrarFormEmail()">Ver meu diagnóstico →</button></div>
+      </div>
+
+    </div>
+
+    <!-- FORM EMAIL -->
+    <div class="form-email" id="formEmail">
+      <h2>Quase lá! 🎉</h2>
+      <p>Informe seus dados abaixo para receber o diagnóstico completo personalizado no seu email.</p>
+      <div class="input-group">
+        <label>Seu nome</label>
+        <input type="text" id="nomeInput" placeholder="Como você se chama?" />
+      </div>
+      <div class="input-group">
+        <label>Seu melhor email</label>
+        <input type="email" id="emailInput" placeholder="seu@email.com" />
+      </div>
+      <button class="btn btn-full" onclick="calcularResultado()">Quero ver meu diagnóstico →</button>
+    </div>
+
+    <!-- LOADING -->
+    <div class="loading" id="loading">
+      <div class="spinner"></div>
+      <p>Calculando seu diagnóstico personalizado...</p>
+    </div>
+
+    <!-- RESULTADO -->
+    <div class="resultado" id="resultado"></div>
+
+  </div>
+</div>
+
+<div class="rodape">
+  ⚠️ Este diagnóstico tem caráter informativo e não substitui uma consulta jurídica individualizada.<br>
+  <strong>Dra. Ana Carla Pereira Mota</strong> — Advogada especialista em endividamento
+</div>
+
+<script>
+  let respostas = [];
+  let atual = 0;
+
+  // Selecionar opção
+  document.querySelectorAll('.pergunta').forEach((perg, qi) => {
+    perg.querySelectorAll('.opcao').forEach(op => {
+      op.addEventListener('click', () => {
+        perg.querySelectorAll('.opcao').forEach(o => o.classList.remove('selecionada'));
+        op.classList.add('selecionada');
+        respostas[qi] = parseInt(op.dataset.valor);
+        document.getElementById('btn' + qi).disabled = false;
+      });
+    });
+  });
+
+  function avancar(qi) {
+    document.querySelectorAll('.pergunta')[qi].classList.remove('ativa');
+    atual = qi + 1;
+    document.querySelectorAll('.pergunta')[atual].classList.add('ativa');
+    atualizarProgresso(atual + 1);
+  }
+
+  function atualizarProgresso(num) {
+    document.getElementById('progressNum').textContent = Math.min(num, 8) + '/8';
+    document.getElementById('progressFill').style.width = (Math.min(num, 8) / 8 * 100) + '%';
+  }
+
+  function mostrarFormEmail() {
+    document.querySelectorAll('.pergunta')[7].classList.remove('ativa');
+    document.getElementById('progressWrap').style.display = 'none';
+    document.getElementById('formEmail').classList.add('ativa');
+  }
+
+  function calcularResultado() {
+    const nome = document.getElementById('nomeInput').value.trim();
+    const email = document.getElementById('emailInput').value.trim();
+    if (!nome || !email) { alert('Por favor, preencha seu nome e email.'); return; }
+
+    document.getElementById('formEmail').classList.remove('ativa');
+    document.getElementById('loading').classList.add('ativo');
+
+    setTimeout(() => {
+      document.getElementById('loading').classList.remove('ativo');
+      mostrarResultado(nome, email);
+    }, 2000);
+  }
+
+  function mostrarResultado(nome, email) {
+    const pontos = respostas.reduce((a, b) => a + b, 0);
+
+    let nivel, classe, titulo, emoji, mensagem, orientacoes, ctaTitulo, ctaTexto;
+
+    if (pontos <= 4) {
+      nivel = 'Nível 1'; classe = 'nivel-1'; emoji = '🟢';
+      titulo = 'Financeiramente Saudável';
+      mensagem = `${nome}, sua situação financeira demonstra equilíbrio e consciência. Você está no caminho certo! O desafio agora é manter e evoluir seus hábitos financeiros.`;
+      orientacoes = [
+        { icon: '💰', texto: 'Continue construindo sua reserva de emergência — o ideal é ter de 3 a 6 meses de despesas guardados.' },
+        { icon: '📈', texto: 'Invista parte da renda mensalmente. Mesmo pequenos valores fazem grande diferença no longo prazo.' },
+        { icon: '📋', texto: 'Revise seu orçamento a cada 3 meses para garantir que está alinhado com seus objetivos.' },
+        { icon: '🛡️', texto: 'Proteja seu patrimônio com planejamento jurídico preventivo.' }
+      ];
+      ctaTitulo = 'Quer proteger o que você construiu?';
+      ctaTexto = 'Um planejamento jurídico preventivo garante que sua saúde financeira seja protegida legalmente. Agende uma conversa comigo.';
+    } else if (pontos <= 9) {
+      nivel = 'Nível 2'; classe = 'nivel-2'; emoji = '🟡';
+      titulo = 'Atenção: Risco Moderado';
+      mensagem = `${nome}, sua situação ainda é controlável, mas pede atenção. Alguns hábitos financeiros precisam ser revistos antes que as dívidas tomem conta da sua vida.`;
+      orientacoes = [
+        { icon: '📌', texto: 'Mapeie todas as suas dívidas: valor, juros e vencimento. O que não é medido, não é controlado.' },
+        { icon: '✂️', texto: 'Evite parcelamentos desnecessários. Cada prestação compromete sua renda futura.' },
+        { icon: '📊', texto: 'Crie um orçamento mensal e siga à risca. Separe: necessidades, desejos e poupança.' },
+        { icon: '🏦', texto: 'Comece a formar uma reserva de emergência, mesmo que seja R$50 por semana.' }
+      ];
+      ctaTitulo = 'Vamos criar um plano antes que piore?';
+      ctaTexto = 'Uma consulta jurídica pode te ajudar a organizar suas dívidas e evitar que a situação se torne crítica. Clique abaixo e agende.';
+    } else if (pontos <= 16) {
+      nivel = 'Nível 3'; classe = 'nivel-3'; emoji = '🟠';
+      titulo = 'Endividamento Preocupante';
+      mensagem = `${nome}, sua situação precisa de atenção urgente. As dívidas já estão comprometendo sua qualidade de vida e é hora de agir com um plano estruturado e orientação especializada.`;
+      orientacoes = [
+        { icon: '🚨', texto: 'Liste todas as dívidas com valores, juros e vencimentos — você precisa enxergar o quadro completo.' },
+        { icon: '🤝', texto: 'Negocie com credores. Muitos oferecem descontos de até 80% para pagamento à vista ou parcelamento especial.' },
+        { icon: '✂️', texto: 'Corte gastos supérfluos imediatamente. Cada real economizado é um passo rumo à liberdade.' },
+        { icon: '⚖️', texto: 'Busque assessoria jurídica. Existem instrumentos legais que podem proteger você nesse momento.' }
+      ];
+      ctaTitulo = 'Você não precisa enfrentar isso sozinho(a)';
+      ctaTexto = 'Como advogada especialista, posso te ajudar a negociar suas dívidas de forma legal e estruturar um plano real de saída. Agende agora.';
+    } else {
+      nivel = 'Nível 4'; classe = 'nivel-4'; emoji = '🔴';
+      titulo = 'Endividamento Crítico';
+      mensagem = `${nome}, você está em uma situação crítica — mas saiba: isso tem solução. Milhares de pessoas já saíram de situações semelhantes com o apoio jurídico certo e um plano de ação eficaz.`;
+      orientacoes = [
+        { icon: '⚖️', texto: 'Busque orientação jurídica imediata. Você pode ter direito à renegociação legal das suas dívidas.' },
+        { icon: '📜', texto: 'Conheça a Lei do Superendividamento (Lei 14.181/2021) — ela foi criada para proteger pessoas exatamente na sua situação.' },
+        { icon: '🚫', texto: 'Não contraia novas dívidas em hipótese alguma, especialmente empréstimos com juros altos.' },
+        { icon: '🆘', texto: 'Não enfrente isso sozinho(a). Com orientação jurídica especializada, é possível negociar, reduzir e reorganizar suas dívidas de forma legal e segura.' }
+      ];
+      ctaTitulo = 'Existe saída — e eu posso te mostrar o caminho';
+      ctaTexto = 'Como advogada especialista em endividamento, já ajudei pessoas em situações críticas a recuperar sua liberdade financeira. Cada caso tem uma solução — vamos encontrar a sua.';
+    }
+
+    const pct = Math.min((pontos / 24) * 100, 100);
+
+    const orientacoesHTML = orientacoes.map(o => `
+      <div class="orientacao-item">
+        <span class="orientacao-icon">${o.icon}</span>
+        <p>${o.texto}</p>
+      </div>
+    `).join('');
+
+    document.getElementById('resultado').innerHTML = `
+      <div class="resultado-topo">
+        <div class="nivel-badge ${classe}">${emoji} ${nivel}</div>
+        <h2>${titulo}</h2>
+        <p>${mensagem}</p>
+        <div class="gauge-wrap">
+          <div class="gauge-bar">
+            <div class="gauge-marker" id="marker" style="left:${pct}%"></div>
+          </div>
+          <div class="gauge-labels">
+            <span>Saudável</span><span>Moderado</span><span>Preocupante</span><span>Crítico</span>
+          </div>
+        </div>
+      </div>
+      <div class="orientacoes">
+        <h3>📌 O que você deve fazer agora:</h3>
+        ${orientacoesHTML}
+      </div>
+      <div class="cta-box">
+        <h3>${ctaTitulo}</h3>
+        <p>${ctaTexto}</p>
+        <button class="btn-cta" onclick="window.open('https://wa.me/5571981948960?text=Ol%C3%A1%2C%20Ana%20Carla!%20Fiz%20o%20diagn%C3%B3stico%20de%20endividamento%20e%20gostaria%20de%20agendar%20uma%20consulta.', '_blank')">👉 Quero uma consulta com a Dra. Ana Carla</button>
+        <p class="cta-nota">Consulta online • Atendimento humanizado • Sigilo garantido</p>
+      </div>
+    `;
+
+    document.getElementById('resultado').classList.add('ativo');
+  }
+</script>
+</body>
+</html>
